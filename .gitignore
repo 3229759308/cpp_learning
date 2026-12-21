@@ -1,0 +1,11 @@
+# CMake 构建目录与 clangd 索引缓存
+build/
+.cache/
+compile_commands.json
+
+# 手动调用 g++ 编译可能产生的临时产物
+*.o
+*.out
+
+# 本地编辑器个人配置
+.vscode/

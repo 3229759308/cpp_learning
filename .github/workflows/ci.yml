@@ -1,0 +1,49 @@
+name: C++ CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-check:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install toolchain and dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake \
+            build-essential \
+            libgtest-dev \
+            clang-format \
+            clang-tidy
+
+      - name: Check formatting (clang-format)
+        run: |
+          find playground projects -type f \
+            \( -name '*.h' -o -name '*.hpp' -o -name '*.cc' -o -name '*.cpp' \) \
+            -print0 | xargs -0 -r clang-format --dry-run --Werror
+
+      - name: Configure & Build (Debug + Sanitizers)
+        run: |
+          cmake --preset debug
+          cmake --build --preset debug -j$(nproc)
+
+      - name: Run Unit Tests (CTest)
+        run: |
+          ctest --preset debug
+
+      - name: Static Analysis (clang-tidy)
+        run: |
+          run-clang-tidy -p build/debug -quiet '.*(playground|projects)/.*'
+
+      - name: Configure & Build (Release)
+        run: |
+          cmake --preset release
+          cmake --build --preset release -j$(nproc)

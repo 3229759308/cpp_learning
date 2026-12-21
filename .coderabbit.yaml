@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+
+language: "zh-CN"
+
+reviews:
+  profile: "chill"
+  high_level_summary: true
+  poem: false
+  auto_review:
+    enabled: true
+    drafts: false
+  path_filters:
+    - "!docs/**"
+    - "!**/*.md"
+  path_instructions:
+    - path: "projects/**"
+      instructions: |
+        这是一个现代 C++23 开源复刻学习仓库，已通过 CI 运行 clang-format 和 clang-tidy。
+        请重点审查：内存安全、未定义行为（UB）、生命周期与悬空引用、RAII、移动语义与异常安全、边界条件遗漏以及更地道的现代 C++20/23 写法。
+        无需重复指出纯代码排版问题。
+    - path: "playground/**"
+      instructions: |
+        这是用于验证 C++ 语法特性的实验代码，仅指出明显的逻辑错误、未定义行为或误解的语言特性即可。
