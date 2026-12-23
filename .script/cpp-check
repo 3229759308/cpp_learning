@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="${CPP_LEARNING_PATH:-$(cd -- "${SCRIPT_DIR}/.." && pwd)}"
+
+usage() {
+    cat <<'EOF'
+Usage: cpp-check [--fast]
+
+Runs local checks matching .github/workflows/ci.yml:
+  1. clang-format check
+  2. Debug build (ASan/UBSan)
+  3. Unit tests (CTest)
+  4. Static analysis (clang-tidy)
+  5. Release build (skipped with --fast)
+
+Options:
+  --fast      Skip the Release build step
+  -h, --help  Show this help message
+EOF
+}
+
+fast=false
+if (($# > 0)); then
+    case "$1" in
+        --fast)
+            fast=true
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        *)
+            echo "> ERROR: Unknown option: $1" >&2
+            usage >&2
+            exit 1
+            ;;
+    esac
+fi
+
+cd "${ROOT_DIR}"
+
+echo "=== [1/5] Format Check ==="
+"${SCRIPT_DIR}/cpp-format" --check
+
+echo "=== [2/5] Debug Build ==="
+"${SCRIPT_DIR}/cpp-build" debug
+
+echo "=== [3/5] Unit Tests ==="
+ctest --preset debug
+
+echo "=== [4/5] Static Analysis (clang-tidy) ==="
+run-clang-tidy -p build/debug -quiet '.*(playground|projects)/.*'
+
+if [[ "${fast}" == false ]]; then
+    echo "=== [5/5] Release Build ==="
+    "${SCRIPT_DIR}/cpp-build" release
+else
+    echo "=== [5/5] Release Build (skipped via --fast) ==="
+fi
+
+echo "> All checks passed!"

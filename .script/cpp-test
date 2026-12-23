@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="${CPP_LEARNING_PATH:-$(cd -- "${SCRIPT_DIR}/.." && pwd)}"
+
+usage() {
+    cat <<'EOF'
+Usage: cpp-test [test-regex | ctest-options...]
+
+Builds the debug preset and runs CTest.
+
+Examples:
+  cpp-test                 # Build and run all tests
+  cpp-test JsonParser      # Run tests matching regex 'JsonParser'
+  cpp-test -V              # Run all tests with verbose output
+EOF
+}
+
+if (($# > 0)) && [[ "$1" == "-h" || "$1" == "--help" ]]; then
+    usage
+    exit 0
+fi
+
+"${SCRIPT_DIR}/cpp-build" debug
+
+cd "${ROOT_DIR}"
+
+ctest_args=()
+if (($# > 0)) && [[ "$1" != -* ]]; then
+    ctest_args+=(-R "$1")
+    shift
+fi
+ctest_args+=("$@")
+
+echo "> Running tests (debug)"
+ctest --preset debug "${ctest_args[@]}"

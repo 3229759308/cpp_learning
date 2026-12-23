@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="${CPP_LEARNING_PATH:-$(cd -- "${SCRIPT_DIR}/.." && pwd)}"
+
+usage() {
+    cat <<'EOF'
+Usage: cpp-clean [debug|release]
+
+Removes build artifacts under build/.
+
+Examples:
+  cpp-clean           # Remove entire build/ directory
+  cpp-clean debug     # Remove build/debug only
+  cpp-clean release   # Remove build/release only
+EOF
+}
+
+if (($# > 0)) && [[ "$1" == "-h" || "$1" == "--help" ]]; then
+    usage
+    exit 0
+fi
+
+if [[ -z "${ROOT_DIR}" || "${ROOT_DIR}" == "/" ]]; then
+    echo "> ERROR: Invalid ROOT_DIR: '${ROOT_DIR}'" >&2
+    exit 1
+fi
+
+if (($# == 0)); then
+    echo "> Cleaning ${ROOT_DIR}/build"
+    rm -rf -- "${ROOT_DIR}/build"
+elif [[ "$1" == "debug" || "$1" == "release" ]]; then
+    echo "> Cleaning ${ROOT_DIR}/build/$1"
+    rm -rf -- "${ROOT_DIR}/build/$1"
+else
+    echo "> ERROR: Invalid preset '$1'. Expected 'debug' or 'release'." >&2
+    usage >&2
+    exit 1
+fi

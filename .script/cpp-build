@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="${CPP_LEARNING_PATH:-$(cd -- "${SCRIPT_DIR}/.." && pwd)}"
+
+usage() {
+    cat <<'EOF'
+Usage: cpp-build [options] [debug|release] [target]
+
+Options:
+  -r, --reconfigure   Force re-running cmake --preset before building
+  -h, --help          Show this help message
+
+Examples:
+  cpp-build                    # Build all targets (debug)
+  cpp-build release            # Build all targets (release)
+  cpp-build hello_world        # Build target 'hello_world' (debug)
+  cpp-build release json_demo  # Build target 'json_demo' (release)
+EOF
+}
+
+reconfigure=false
+args=()
+
+while (($# > 0)); do
+    case "$1" in
+        -r|--reconfigure)
+            reconfigure=true
+            shift
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        --)
+            shift
+            args+=("$@")
+            break
+            ;;
+        -*)
+            echo "> ERROR: Unknown option: $1" >&2
+            usage >&2
+            exit 1
+            ;;
+        *)
+            args+=("$1")
+            shift
+            ;;
+    esac
+done
+
+preset="debug"
+target=""
+
+if ((${#args[@]} == 1)); then
+    if [[ "${args[0]}" == "debug" || "${args[0]}" == "release" ]]; then
+        preset="${args[0]}"
+    else
+        target="${args[0]}"
+    fi
+elif ((${#args[@]} == 2)); then
+    preset="${args[0]}"
+    target="${args[1]}"
+elif ((${#args[@]} > 2)); then
+    echo "> ERROR: Too many arguments." >&2
+    usage >&2
+    exit 1
+fi
+
+if [[ "${preset}" != "debug" && "${preset}" != "release" ]]; then
+    echo "> ERROR: Invalid preset '${preset}'. Expected 'debug' or 'release'." >&2
+    exit 1
+fi
+
+cd "${ROOT_DIR}"
+
+if [[ "${reconfigure}" == true || ! -f "${ROOT_DIR}/build/${preset}/CMakeCache.txt" ]]; then
+    echo "> Configuring preset: ${preset}"
+    cmake --preset "${preset}"
+fi
+
+if [[ "${preset}" == "debug" && -f "${ROOT_DIR}/build/debug/compile_commands.json" ]]; then
+    ln -sfn build/debug/compile_commands.json "${ROOT_DIR}/compile_commands.json"
+fi
+
+build_cmd=(cmake --build --preset "${preset}" -j"$(nproc)")
+if [[ -n "${target}" ]]; then
+    echo "> Building target '${target}' (${preset})"
+    build_cmd+=(--target "${target}")
+else
+    echo "> Building all targets (${preset})"
+fi
+
+"${build_cmd[@]}"
