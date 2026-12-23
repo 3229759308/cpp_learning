@@ -34,6 +34,7 @@ sudo apt-get install -y \
 ```
 
 各组件职责：
+
 - `build-essential`：提供 `g++`、`make` 等基础编译工具（Ubuntu 24.04 默认 GCC 13，完整支持 C++23 常用特性）。
 - `cmake`：跨平台构建系统生成器（要求 >= 3.22，支持 `CMakePresets.json` v3）。
 - `libgtest-dev`：GoogleTest 单元测试框架开发包。
@@ -77,6 +78,7 @@ sudo apt-get install -y \
 ### 1. `.clang-format`（自动排版）
 
 基于 `LLVM` 风格微调，只处理纯排版、绝不改变代码语义：
+
 - 4 空格缩进（`IndentWidth: 4`）、单行上限 100 字符（`ColumnLimit: 100`）
 - 指针与引用符号靠左贴近类型（`PointerAlignment: Left`，例如 `int* p`、`const std::string& s`）
 - 最多保留 1 个连续空行（`MaxEmptyLinesToKeep: 1`）
@@ -88,6 +90,7 @@ sudo apt-get install -y \
 ### 2. `.clang-tidy`（静态分析）
 
 采用**白名单策略**（先 `-*` 全部关闭，再按需启用），兼顾严谨度与学习体验：
+
 - **核心检查分组**：
   - `clang-analyzer-*`：空指针解引用、资源泄漏、逻辑死分支等路径分析
   - `bugprone-*` / `cert-*`：悬空句柄、use-after-move、隐式截断、错误 `sizeof` 等高危坑
@@ -105,6 +108,7 @@ sudo apt-get install -y \
 ### 1. GitHub Actions（`.github/workflows/ci.yml`）
 
 每次向 `main` 分支 `push` 或提交 `Pull Request` 时，在 `ubuntu-24.04` 环境中自动串联 5 步检查：
+
 1. `clang-format --dry-run --Werror`：校验 `playground/` 和 `projects/` 下所有 C/C++ 文件格式无差异。
 2. `cmake --preset debug` + `cmake --build --preset debug`：验证 Debug + Sanitizer 编译通过。
 3. `ctest --preset debug`：运行全部单元测试。
@@ -114,6 +118,7 @@ sudo apt-get install -y \
 ### 2. CodeRabbit（`.coderabbit.yaml`）
 
 配置中文自动 PR 审查，按目录区分策略：
+
 - 忽略 `docs/**` 和 `**/*.md`。
 - `projects/**`：重点审查内存安全、UB、生命周期与悬空引用、RAII、移动语义、异常安全与边界条件（跳过已由 CI 把关的纯排版问题）。
 - `playground/**`：仅提示明显逻辑错误、UB 或语言特性误解。
@@ -129,6 +134,7 @@ sudo apt-get install -y \
 ### 1. 设计原则
 
 参考工程仓库的 `.script/` 交互习惯，但为本学习仓库做了极简化裁剪：
+
 - **零额外运行环境依赖**：全部采用纯 Bash 编写，无需配置 Python `venv`、Docker 或任务 runner。
 - **统一 `cpp-` 命令前缀**：避免与 Linux / Shell 内置命令（如 `test`）发生命名冲突。
 - **相对路径定位根目录**：脚本自动解析自身位置向上找到仓库根目录（同时支持 `CPP_LEARNING_PATH` 环境变量覆盖），在任意子目录都能直接执行。
@@ -147,6 +153,7 @@ sudo apt-get install -y \
 ### 3. 项目级目录隔离（`env_setup.sh`）
 
 为了不让本项目的脚本常驻全局 `PATH`、污染其他项目的终端环境，[env_setup.sh](../.script/env_setup.sh) 采用了**目录切换钩子（`chpwd`）**：
+
 - 在 `zsh` 中通过 `add-zsh-hook chpwd _cpp_learning_sync_env` 监听每次 `cd`（在 `bash` 中通过 `PROMPT_COMMAND` 兼容）：
   - **进入本仓库或任意子目录**：将 `.script/` 加入 `PATH`、导出 `CPP_LEARNING_PATH`，并为 `zsh` 动态注册 `cpp-build` / `cpp-run` / `cpp-clean` 的 Tab 补全（自动扫描 `CMakeLists.txt` 中的 `add_executable` 目标名）。
   - **离开本仓库目录**：立即从 `PATH` 中移除 `.script/`、`unset CPP_LEARNING_PATH`、卸载补全并通过 `hash -r` 清除命令缓存。

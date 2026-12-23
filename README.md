@@ -113,10 +113,13 @@ cpp-check
 以新增 `projects/01_json_parser` 为例：
 
 1. 在根目录 `CMakeLists.txt` 中引入子目录：
+
    ```cmake
    add_subdirectory(projects/01_json_parser)
    ```
+
 2. 在 `projects/01_json_parser/CMakeLists.txt` 中定义目标并链接 `project_options`（如需单元测试，链接 `GTest::gtest_main`）：
+
    ```cmake
    add_executable(json_demo main.cpp)
    target_link_libraries(json_demo PRIVATE project_options)
@@ -126,6 +129,7 @@ cpp-check
    include(GoogleTest)
    gtest_discover_tests(json_test)
    ```
+
 3. 运行 `cpp-build -r` 重新配置并编译，之后即可通过 `cpp-run json_demo` 和 `cpp-test` 调试与验收。
 
 ---
